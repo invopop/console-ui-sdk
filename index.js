@@ -108,6 +108,8 @@ export const fetchSequences = () => request("sequences.fetch");
 
 export const fetchCompany = () => request("company.fetch");
 
+export const closeParentModal = () => request("modal.close");
+
 export const close = () => {
   subs.stop();
 };
