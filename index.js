@@ -1,10 +1,9 @@
 /*
- * Console SDK v0.0.1
+ * Console SDK
  *
- * Standalone simple JS script designed to be incorporated into providers for communication with the console.
+ * Standalone simple JS script designed to be incorporated into applications for communication with the Invopop Console.
  *
- * This is an extension of the Provider SDK and is designed for
- * more general usage.
+ * Not all functions are available in all contexts, so please refer to the documentation for more information.
  *
  */
 
@@ -96,14 +95,31 @@ const request = (topic, body = {}) =>
     postMessage({ topic, body, inbox });
   });
 
+// fetchEnrollment is used to get the enrollment data, including a token, that can be used
+// with subsequent requests to the Invopop API.
 export const fetchEnrollment = () => request("enrollment.fetch");
 
+// fetchStep is used to get the workflow step's data, including the step's configuration and summary.
+// Only available in the context of editing a workflow and step.
+export const fetchStep = () => request("step.fetch");
+
+// updateStep can be used to update the current step in a workflow.
+// Only available in the context of editing a workflow and step.
+export const updateStep = (step) => request("step.update", step);
+
+// fetchConfig is available when configuring a step in a workflow.
+// Deprecated: Use fetchStep instead.
 export const fetchConfig = () => request("config.fetch");
 
+// updateConfig is available when configuring a step in a workflow and is
+// used to update the step's configuration.
+// Deprecated: Use updateStep instead.
 export const updateConfig = (conf) => request("config.update", conf);
 
+// chooseAssetFile presents a file picker that can be used to upload a file.
 export const chooseAssetFile = (accept) => request("asset.choose", accept);
 
+// fetchSequences is pending deprecation.
 export const fetchSequences = () => request("sequences.fetch");
 
 export const fetchCompany = () => request("company.fetch");
