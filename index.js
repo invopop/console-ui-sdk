@@ -122,6 +122,9 @@ export const chooseAssetFile = (accept) => request("asset.choose", accept);
 // fetchSequences is pending deprecation.
 export const fetchSequences = () => request("sequences.fetch");
 
+// fetchWorkflows fetches all the workflows that belong to the current workspace.
+export const fetchWorkflows = () => request("workflows.fetch");
+
 export const fetchCompany = () => request("company.fetch");
 
 export const closeParentModal = () => request("modal.close");
