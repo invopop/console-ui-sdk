@@ -1,6 +1,6 @@
 {
   "name": "@invopop/console-ui-sdk",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Standalone simple JS script designed to be incorporated into modules for communication with the console.",
   "main": "index.js",
   "scripts": {
