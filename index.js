@@ -107,15 +107,6 @@ export const fetchStep = () => request("step.fetch");
 // Only available in the context of editing a workflow and step.
 export const updateStep = (step) => request("step.update", step);
 
-// fetchConfig is available when configuring a step in a workflow.
-// Deprecated: Use fetchStep instead.
-export const fetchConfig = () => request("config.fetch");
-
-// updateConfig is available when configuring a step in a workflow and is
-// used to update the step's configuration.
-// Deprecated: Use updateStep instead.
-export const updateConfig = (conf) => request("config.update", conf);
-
 // chooseAssetFile presents a file picker that can be used to upload a file.
 export const chooseAssetFile = (accept) => request("asset.choose", accept);
 
@@ -124,6 +115,9 @@ export const fetchSequences = () => request("sequences.fetch");
 
 // fetchWorkflows fetches all the workflows that belong to the current workspace.
 export const fetchWorkflows = () => request("workflows.fetch");
+
+// fetchWorkflow fetches a specific workflow.
+export const fetchWorkflow = () => request("workflow.fetch", workflowId);
 
 export const fetchCompany = () => request("company.fetch");
 
