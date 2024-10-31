@@ -121,8 +121,6 @@ export const fetchWorkflow = () => request("workflow.fetch", workflowId);
 
 export const fetchCompany = () => request("company.fetch");
 
-export const fetchCompanyColors = () => request("company.colors");
-
 export const closeParentModal = () => request("modal.close");
 
 export const close = () => {
