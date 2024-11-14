@@ -119,8 +119,14 @@ export const fetchWorkflows = () => request("workflows.fetch");
 // fetchWorkflow fetches a specific workflow.
 export const fetchWorkflow = () => request("workflow.fetch", workflowId);
 
+// fetchWorkspace loads the current workspace information, including the
+// sandbox status.
+export const fetchWorkspace = () => request("workspace.fetch");
+
+// fetchCompany is deprecated. Use fetchWorkspace instead.
 export const fetchCompany = () => request("company.fetch");
 
+// closeParentModal will close the popup the current frame is displayed in.
 export const closeParentModal = () => request("modal.close");
 
 export const close = () => {
