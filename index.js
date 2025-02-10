@@ -117,7 +117,8 @@ export const fetchSequences = () => request("sequences.fetch");
 export const fetchWorkflows = () => request("workflows.fetch");
 
 // fetchWorkflow fetches a specific workflow.
-export const fetchWorkflow = () => request("workflow.fetch", workflowId);
+export const fetchWorkflow = (workflowId) =>
+  request("workflow.fetch", workflowId);
 
 // fetchWorkspace loads the current workspace information, including the
 // sandbox status.
@@ -128,6 +129,10 @@ export const fetchCompany = () => request("company.fetch");
 
 // closeParentModal will close the popup the current frame is displayed in.
 export const closeParentModal = () => request("modal.close");
+
+// notify will show a notification toast on the UI.
+export const notify = ({ message = "", type = "success" }) =>
+  request("ui.notify", { message, type });
 
 export const close = () => {
   subs.stop();
