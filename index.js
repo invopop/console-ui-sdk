@@ -120,6 +120,13 @@ export const fetchWorkflows = () => request("workflows.fetch");
 export const fetchWorkflow = (workflowId) =>
   request("workflow.fetch", workflowId);
 
+// fetchCurrentWorkflow fetches the current workflow.
+export const fetchCurrentWorkflow = () => request("workflow.current.fetch");
+
+// fetchCurrentWorkflowSchema is a helper that fetches the current workflow schema.
+export const fetchCurrentWorkflowSchema = () =>
+  request("workflow.current.schema");
+
 // fetchWorkspace loads the current workspace information, including the
 // sandbox status.
 export const fetchWorkspace = () => request("workspace.fetch");
