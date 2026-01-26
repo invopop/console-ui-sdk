@@ -9,7 +9,7 @@ Define the SDK URL in your HTML code with a constant as follows, adjusting the v
 ```html
 <script>
   const CONSOLE_SDK_URL =
-    "https://cdn.jsdelivr.net/npm/@invopop/console-ui-sdk@0.0.9/index.js";
+    "https://cdn.jsdelivr.net/npm/@invopop/console-ui-sdk@0.0.10/index.js";
 </script>
 ```
 

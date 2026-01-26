@@ -141,6 +141,9 @@ export const closeParentModal = () => request("modal.close");
 export const notify = ({ message = "", type = "success" }) =>
   request("ui.notify", { message, type });
 
+// ready signals that the app has finished loading and is ready to be displayed on the parent iframe.
+export const ready = () => publish("ready");
+
 export const close = () => {
   subs.stop();
 };
