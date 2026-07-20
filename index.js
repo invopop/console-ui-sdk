@@ -144,6 +144,37 @@ export const notify = ({ message = "", type = "success" }) =>
 // ready signals that the app has finished loading and is ready to be displayed on the parent iframe.
 export const ready = () => publish("ready");
 
+// currentPath returns the app's current path and query, without the accent and
+// theme parameters the console injects into the iframe URL.
+const currentPath = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("accent");
+  url.searchParams.delete("theme");
+  return url.pathname + url.search;
+};
+
+// reportNavigation notifies the console that the app's internal location
+// changed, so it can mirror the path into its own URL as a shareable deep
+// link into the app's current view.
+export const reportNavigation = (path) =>
+  publish("navigation.changed", { path: path || currentPath() });
+
+// trackNavigation reports the app's location once immediately and again after
+// every history change (pushState, replaceState, or popstate), keeping the
+// console URL in sync without further calls from the app.
+export const trackNavigation = () => {
+  const report = () => reportNavigation(currentPath());
+  ["pushState", "replaceState"].forEach((fn) => {
+    const original = history[fn].bind(history);
+    history[fn] = (...args) => {
+      original(...args);
+      report();
+    };
+  });
+  window.addEventListener("popstate", report);
+  report();
+};
+
 export const close = () => {
   subs.stop();
 };
