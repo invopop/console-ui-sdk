@@ -144,6 +144,47 @@ export const notify = ({ message = "", type = "success" }) =>
 // ready signals that the app has finished loading and is ready to be displayed on the parent iframe.
 export const ready = () => publish("ready");
 
+// currentPath returns the app's current path and query, without the accent and
+// theme parameters the console injects into the iframe URL.
+const currentPath = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("accent");
+  url.searchParams.delete("theme");
+  return url.pathname + url.search;
+};
+
+// pushHistory pushes the app's current path up to the console, which mirrors
+// it into its own URL (via replaceState, so no extra console history entry) as
+// a shareable deep link into the app's current view.
+export const pushHistory = (path) =>
+  publish("history.push", { path: path || currentPath() });
+
+// syncHistory pushes the app's path once immediately and again after every
+// history change (pushState, replaceState, or popstate), keeping the console
+// URL in sync without further calls from the app. Returns a function that
+// restores the original history methods and stops syncing.
+export const syncHistory = () => {
+  const push = () => pushHistory(currentPath());
+  const originals = {};
+  ["pushState", "replaceState"].forEach((fn) => {
+    originals[fn] = history[fn];
+    const original = history[fn].bind(history);
+    history[fn] = (...args) => {
+      original(...args);
+      push();
+    };
+  });
+  window.addEventListener("popstate", push);
+  push();
+
+  return () => {
+    Object.entries(originals).forEach(([fn, original]) => {
+      history[fn] = original;
+    });
+    window.removeEventListener("popstate", push);
+  };
+};
+
 export const close = () => {
   subs.stop();
 };
