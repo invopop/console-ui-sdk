@@ -153,26 +153,36 @@ const currentPath = () => {
   return url.pathname + url.search;
 };
 
-// reportNavigation notifies the console that the app's internal location
-// changed, so it can mirror the path into its own URL as a shareable deep
-// link into the app's current view.
-export const reportNavigation = (path) =>
-  publish("navigation.changed", { path: path || currentPath() });
+// pushHistory pushes the app's current path up to the console, which mirrors
+// it into its own URL (via replaceState, so no extra console history entry) as
+// a shareable deep link into the app's current view.
+export const pushHistory = (path) =>
+  publish("history.push", { path: path || currentPath() });
 
-// trackNavigation reports the app's location once immediately and again after
-// every history change (pushState, replaceState, or popstate), keeping the
-// console URL in sync without further calls from the app.
-export const trackNavigation = () => {
-  const report = () => reportNavigation(currentPath());
+// syncHistory pushes the app's path once immediately and again after every
+// history change (pushState, replaceState, or popstate), keeping the console
+// URL in sync without further calls from the app. Returns a function that
+// restores the original history methods and stops syncing.
+export const syncHistory = () => {
+  const push = () => pushHistory(currentPath());
+  const originals = {};
   ["pushState", "replaceState"].forEach((fn) => {
+    originals[fn] = history[fn];
     const original = history[fn].bind(history);
     history[fn] = (...args) => {
       original(...args);
-      report();
+      push();
     };
   });
-  window.addEventListener("popstate", report);
-  report();
+  window.addEventListener("popstate", push);
+  push();
+
+  return () => {
+    Object.entries(originals).forEach(([fn, original]) => {
+      history[fn] = original;
+    });
+    window.removeEventListener("popstate", push);
+  };
 };
 
 export const close = () => {

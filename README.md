@@ -24,24 +24,30 @@ let enrollment = await fetchEnrollment();
 // .... use data
 ```
 
-## Navigation
+## History
 
 Apps run inside an iframe, so their internal navigation never reaches the
-browser's address bar. Reporting it to the console lets the console mirror the
-app's path into its own URL (`?path=`), making the address bar a shareable
-deep link that reopens the app on the exact same view.
+browser's address bar. Pushing the app's path to the console lets it mirror
+that path into its own URL (`?path=`), making the address bar a shareable deep
+link that reopens the app on the exact same view.
 
-Report every history change automatically (recommended — covers HTMX
+Push every history change automatically (recommended — covers HTMX
 `hx-push-url`, SPA routers, and back/forward):
 
 ```js
-const { trackNavigation } = await import(CONSOLE_SDK_URL);
-trackNavigation();
+const { syncHistory } = await import(CONSOLE_SDK_URL);
+syncHistory();
 ```
 
-Or report a path explicitly:
+`syncHistory` patches `history.pushState` and `history.replaceState`, and
+returns a function that undoes this if you ever need to stop syncing.
+
+Or push a path explicitly:
 
 ```js
-const { reportNavigation } = await import(CONSOLE_SDK_URL);
-reportNavigation("/dashboard?state=205");
+const { pushHistory } = await import(CONSOLE_SDK_URL);
+pushHistory("/dashboard?state=205");
 ```
+
+Note the console mirrors the path with `replaceState`, so pushing never adds
+entries to the browser's history stack.
