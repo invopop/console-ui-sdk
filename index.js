@@ -144,13 +144,69 @@ export const notify = ({ message = "", type = "success" }) =>
 // ready signals that the app has finished loading and is ready to be displayed on the parent iframe.
 export const ready = () => publish("ready");
 
-// currentPath returns the app's current path and query, without the accent and
-// theme parameters the console injects into the iframe URL.
-const currentPath = () => {
-  const url = new URL(window.location.href);
+// appPath reduces a URL to the app-internal path the console can mirror, or
+// null when it points somewhere the console will not accept: another origin, or
+// a non-navigable value such as "javascript:". The accent and theme parameters
+// the console injects into the iframe URL are dropped, as they belong to the
+// console rather than to the app's own view.
+const appPath = (value) => {
+  let url;
+  try {
+    url = new URL(value, window.location.href);
+  } catch {
+    return null;
+  }
+
+  if (url.origin !== window.location.origin) return null;
+
   url.searchParams.delete("accent");
   url.searchParams.delete("theme");
-  return url.pathname + url.search;
+  return url.pathname + url.search + url.hash;
+};
+
+// currentPath returns the app's current path, query and fragment.
+const currentPath = () => appPath(window.location.href);
+
+// htmxIntent reads the path an htmx request is about to navigate to, before the
+// request is sent. Returns null when the request will not change the URL.
+//
+// hx-push-url may sit on an ancestor of the element that triggered the request,
+// and may name an explicit path rather than "true".
+const htmxIntent = (event) => {
+  const el = event.detail && event.detail.elt;
+  if (!el || typeof el.closest !== "function") return null;
+
+  const owner = el.closest("[hx-push-url]");
+  if (!owner) return null;
+
+  const value = owner.getAttribute("hx-push-url");
+  if (!value || value === "false") return null;
+  if (value !== "true") return appPath(value);
+
+  const requested = event.detail.pathInfo && event.detail.pathInfo.requestPath;
+  return requested ? appPath(requested) : null;
+};
+
+// linkIntent reads the path a plain link click is about to navigate to. Only
+// clicks the browser will actually follow count, so a modified click, a click
+// on a download or new-tab link, or one another handler has already claimed is
+// not a navigation.
+const linkIntent = (event) => {
+  if (event.defaultPrevented) return null;
+  if (event.button !== 0) return null;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+
+  const el = event.target;
+  if (!el || typeof el.closest !== "function") return null;
+
+  const anchor = el.closest("a[href]");
+  if (!anchor) return null;
+  if (anchor.hasAttribute("download")) return null;
+
+  const target = anchor.getAttribute("target");
+  if (target && target !== "_self") return null;
+
+  return appPath(anchor.href);
 };
 
 // pushHistory pushes the app's current path up to the console, which mirrors
@@ -159,29 +215,74 @@ const currentPath = () => {
 export const pushHistory = (path) =>
   publish("history.push", { path: path || currentPath() });
 
-// syncHistory pushes the app's path once immediately and again after every
-// history change (pushState, replaceState, or popstate), keeping the console
-// URL in sync without further calls from the app. Returns a function that
-// restores the original history methods and stops syncing.
-export const syncHistory = () => {
-  const push = () => pushHistory(currentPath());
+// syncHistory keeps the console URL in sync with the app's own path without
+// further calls from the app. Returns a function that undoes everything it set
+// up and stops syncing.
+//
+// The path is pushed once immediately, then after every history change
+// (pushState, replaceState or popstate).
+//
+// By default it is also pushed at the moment a navigation *starts* — an htmx
+// request or a link click — so the console's address bar updates on the click
+// rather than waiting for the server to respond. This is what makes an embedded
+// app feel as responsive as a client-side router, but it means the address bar
+// briefly shows where the app is going rather than where it is. If the
+// navigation then fails, the path is re-pushed from the real location to snap
+// back. Pass `{ optimistic: false }` to only ever push a committed path.
+export const syncHistory = ({ optimistic = true } = {}) => {
+  let last = null;
+
+  // The same path routinely arrives twice — a click reports the intent, then
+  // the resulting pushState reports it again — so unchanged paths are dropped
+  // here instead of being sent for the console to discard.
+  const report = (path) => {
+    if (!path || path === last) return;
+    last = path;
+    pushHistory(path);
+  };
+
+  const onCommitted = () => report(currentPath());
+  const onHtmxRequest = (event) => report(htmxIntent(event));
+
+  // Deferred by a tick: whether a click is really a navigation is only settled
+  // once everything that might call preventDefault has had its turn, and those
+  // handlers can be registered after this one. The event object keeps its
+  // defaultPrevented state after dispatch, so it is still the thing to read.
+  const onClick = (event) => {
+    setTimeout(() => report(linkIntent(event)), 0);
+  };
+
   const originals = {};
   ["pushState", "replaceState"].forEach((fn) => {
     originals[fn] = history[fn];
     const original = history[fn].bind(history);
     history[fn] = (...args) => {
       original(...args);
-      push();
+      onCommitted();
     };
   });
-  window.addEventListener("popstate", push);
-  push();
+  window.addEventListener("popstate", onCommitted);
+
+  if (optimistic) {
+    document.addEventListener("htmx:beforeRequest", onHtmxRequest);
+    document.addEventListener("click", onClick);
+    // A failed request never reaches pushState, so without these the console
+    // would keep showing a path the app never arrived at.
+    document.addEventListener("htmx:responseError", onCommitted);
+    document.addEventListener("htmx:sendError", onCommitted);
+  }
+
+  onCommitted();
 
   return () => {
     Object.entries(originals).forEach(([fn, original]) => {
       history[fn] = original;
     });
-    window.removeEventListener("popstate", push);
+    window.removeEventListener("popstate", onCommitted);
+    document.removeEventListener("htmx:beforeRequest", onHtmxRequest);
+    document.removeEventListener("click", onClick);
+    document.removeEventListener("htmx:responseError", onCommitted);
+    document.removeEventListener("htmx:sendError", onCommitted);
   };
 };
 

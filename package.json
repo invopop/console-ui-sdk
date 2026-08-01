@@ -1,11 +1,12 @@
 {
   "name": "@invopop/console-ui-sdk",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "Standalone simple JS script designed to be incorporated into modules for communication with the console.",
   "main": "index.js",
   "scripts": {
     "publish": "npm publish --access=public",
-    "test": "test"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "repository": {
     "type": "git",
@@ -21,5 +22,12 @@
   "bugs": {
     "url": "https://github.com/invopop/console-ui-sdk/issues"
   },
-  "homepage": "https://github.com/invopop/console-ui-sdk#readme"
+  "homepage": "https://github.com/invopop/console-ui-sdk#readme",
+  "devDependencies": {
+    "jsdom": "^29.1.1",
+    "vitest": "^4.1.10"
+  },
+  "files": [
+    "index.js"
+  ]
 }
